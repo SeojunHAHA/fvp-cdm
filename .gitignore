@@ -1,0 +1,33 @@
+__pycache__/
+*.py[cod]
+
+# Environments and local caches
+.venv/
+.cache/
+.env
+.env.*
+!.env.example
+
+# Private clinical data: obtain separately under the applicable data-use agreement.
+dataset/
+data/private/
+data/raw/
+data/processed/
+
+# Experiment artifacts and model weights
+outputs/
+checkpoints/
+runs/
+logs/
+wandb/
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+# Local scratch files and credentials
+*.log
+*.tmp
+*.key
+*.pem
+secrets/

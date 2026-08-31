@@ -1,0 +1,75 @@
+stages:
+  stage1: true
+  stage2: false
+
+model:
+  model_name: "Qwen/Qwen2.5-3B-Instruct"
+  quant_4bit: false
+  use_lora: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.1
+  lora_target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+data:
+  train_data_file: "dataset/train.csv"
+  val_data_file: "dataset/val.csv"
+  test_data_file: "dataset/test.csv"
+  lab_test_mapping_file: "dataset/lab_test_mapping.csv"
+  hypothesis_prompt_file: "prompts/hypothesis_agent.txt"
+  planner_prompt_file: "prompts/planner_agent.txt"
+  max_state_chars: 12000
+  smoke_limit:
+  eval_limit:
+
+training:
+  output_dir: "outputs/stage1"
+  timestamp_output_dir: false
+  seed: 269
+  bf16: true
+  report_to: "none"
+
+  # Total training length is epoch-based. Inside that run, objectives switch every 100 optimizer steps.
+  num_train_epochs: 4
+  phase_steps: 100
+  min_visible_tests: 1
+  max_visible_tests: 12
+  states_per_patient: 4
+  resample_states_each_epoch: true
+
+  learning_rate: 1e-5
+  per_device_train_batch_size: 8
+  gradient_accumulation_steps: 1
+  gradient_checkpointing: true
+  logging_steps: 5
+  save_steps: 100
+  final_eval_metrics_file: ""
+
+  max_prompt_length: 4096
+  max_completion_length: 256
+  num_generations: 8
+  beta: 0.04
+  loss_type: "dr_grpo"
+  grpo_max_length: 4096
+  confidence_oof_reward: -2.0
+  confidence_reward_scale: 1.0
+  confidence_correctness_bonus: 0.0
+
+planning:
+  # Unused when stage2=false, kept aligned with the paper default.
+  simulations: 8
+  horizon: 2
+  exploration_weight: 1.4
+  step_penalty: 0.05
+  timestamp_output_dir: false
+  min_observed_tests: 0
+  max_observed_tests: 12
+  states_per_patient: 1
+  evaluator_model_path: ""

@@ -1,0 +1,107 @@
+stages:
+  stage1: false
+  stage2: true
+
+# Main paper setting for MCTS-guided planner training:
+# horizon H=2, simulation budget S=8, step penalty lambda=0.05.
+
+model:
+  model_name: "Qwen/Qwen2.5-3B-Instruct"
+  quant_4bit: false
+  use_lora: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.1
+  lora_target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+data:
+  train_data_file: "dataset/train.csv"
+  val_data_file: "dataset/val.csv"
+  test_data_file: "dataset/test.csv"
+  lab_test_mapping_file: "dataset/lab_test_mapping.csv"
+  hypothesis_prompt_file: "prompts/hypothesis_agent.txt"
+  planner_prompt_file: "prompts/planner_agent.txt"
+  max_state_chars: 12000
+  smoke_limit:
+  eval_limit:
+
+training:
+  output_dir: "outputs/stage1"
+  timestamp_output_dir: false
+  seed: 269
+  bf16: true
+  report_to: "none"
+
+  num_train_epochs: 4
+  phase_steps: 100
+  min_visible_tests: 1
+  max_visible_tests: 12
+  states_per_patient: 4
+  resample_states_each_epoch: true
+
+  learning_rate: 1e-5
+  per_device_train_batch_size: 8
+  gradient_accumulation_steps: 1
+  gradient_checkpointing: true
+  logging_steps: 5
+  save_steps: 100
+  final_eval_metrics_file: ""
+
+  max_prompt_length: 4096
+  max_completion_length: 256
+  num_generations: 8
+  beta: 0.04
+  loss_type: "dr_grpo"
+  grpo_max_length: 4096
+  confidence_oof_reward: -2.0
+  confidence_reward_scale: 1.0
+  confidence_correctness_bonus: 0.0
+
+planning:
+  simulations: 8
+  horizon: 2
+  selection_strategy: "puct"
+  exploration_weight: 1.4
+  puct_constant: 1.5
+  prior_temperature: 1.0
+  prior_epsilon: 0.05
+  prior_length_normalize: true
+  step_penalty: 0.05
+  max_branching_actions: 5
+  root_action_selection: "q"
+  eval_batch_size: 4
+  timestamp_output_dir: false
+
+  online_num_epochs: 1
+  online_max_updates:
+
+  min_observed_tests: 1
+  max_observed_tests: 12
+  states_per_patient: 1
+  rollout_max_steps:
+  rollout_use_mcts_action: false
+
+  evaluator_model_path: "outputs/stage1/final"
+  planner_output_dir: "outputs/planner_h2_s8"
+  planner_model_path: ""
+
+  evaluator_backend: "vllm"
+  vllm_gpu_memory_utilization: 0.35
+  vllm_max_model_len: 4096
+  vllm_enforce_eager: true
+
+  planner_target_type: "soft"
+  planner_target_distribution: "q"
+  planner_target_temperature: 1.0
+  planner_loss_length_normalize: true
+  planner_learning_rate: 1e-5
+  planner_gradient_accumulation_steps: 4
+  online_logging_steps: 1
+  online_save_steps: 50

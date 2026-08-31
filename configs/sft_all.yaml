@@ -1,0 +1,73 @@
+stages:
+  stage1: true
+  stage2: false
+
+# Full-information SFT baseline.
+# This uses the same Stage 1 training entrypoint, but every example contains
+# all available test results for that patient and the run stays in the SFT phase.
+
+model:
+  model_name: "Qwen/Qwen2.5-3B-Instruct"
+  quant_4bit: false
+  use_lora: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.1
+  lora_target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+data:
+  train_data_file: "dataset/train.csv"
+  val_data_file: "dataset/val.csv"
+  test_data_file: "dataset/test.csv"
+  lab_test_mapping_file: "dataset/lab_test_mapping.csv"
+  hypothesis_prompt_file: "prompts/hypothesis_agent.txt"
+  planner_prompt_file: "prompts/planner_agent.txt"
+  max_state_chars: 12000
+  smoke_limit:
+  eval_limit:
+
+training:
+  output_dir: "outputs/sft_all"
+  timestamp_output_dir: false
+  seed: 269
+  bf16: true
+  report_to: "none"
+
+  num_train_epochs: 2
+  # Keep the whole run in diagnosis_sft phase for the SFT-all baseline.
+  phase_steps: 100000000
+  # Use all recorded tests for each patient instead of sampling partial states.
+  use_all_available_tests: true
+  min_visible_tests: 1
+  max_visible_tests: 12
+  states_per_patient: 1
+  resample_states_each_epoch: true
+
+  learning_rate: 1e-5
+  per_device_train_batch_size: 8
+  gradient_accumulation_steps: 1
+  gradient_checkpointing: true
+  logging_steps: 5
+  save_steps: 100
+  final_eval_metrics_file: ""
+
+  max_prompt_length: 4096
+  max_completion_length: 256
+  num_generations: 8
+  beta: 0.04
+  loss_type: "dr_grpo"
+  grpo_max_length: 4096
+  confidence_oof_reward: -2.0
+  confidence_reward_scale: 1.0
+  confidence_correctness_bonus: 0.0
+
+planning:
+  simulations: 8
+  horizon: 2
